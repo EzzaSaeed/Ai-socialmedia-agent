@@ -1,0 +1,721 @@
+{
+  "name": "AI social media agent",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Creators Pakistan - New Post Idea",
+        "formDescription": "Enter one idea or paste one link. You will get LinkedIn, X and Instagram drafts plus an image for approval by email.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Idea or link",
+              "fieldType": "textarea",
+              "placeholder": "e.g. 5 free tools every new creator should try, or https://...",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "path": "creators-pakistan-post-idea",
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Thanks! Drafts are being written. Check your email for the approval request."
+            }
+          }
+        }
+      },
+      "id": "5d20dc2d-7fb2-41fd-ac58-d5e12a200cae",
+      "name": "Submit Idea",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "0a5fba87-adc9-453d-af67-c5cadd1942af"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json['Idea or link'].trim() }}",
+              "rightValue": "^https?://\\S+$",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              },
+              "id": "e63ab621-e1e3-4021-a2cd-0cc3303c3e99"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c2d74c67-1d80-4fc0-a378-3065e064cc2f",
+      "name": "Is It a Link?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        272,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json['Idea or link'].trim() }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 20000
+        }
+      },
+      "id": "277b9e8e-9312-42df-8f17-0b534ca159e9",
+      "name": "Fetch Link Content",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        496,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "src1",
+              "name": "source",
+              "value": "={{ $('Submit Idea').item.json['Idea or link'].trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "cnt1",
+              "name": "content",
+              "value": "={{ String($json.data || '').replace(/<script[\\s\\S]*?<\\/script>/gi, ' ').replace(/<style[\\s\\S]*?<\\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, 6000) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "21fcdad8-4f09-48ba-8d74-2503d51794fd",
+      "name": "Use Page Text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        720,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Write one post per platform based on this input.\n\nSource: {{ $json.source }}\n\nContent:\n{{ $json.content }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are the social media copywriter for Creators Pakistan.\n\nBRAND PURPOSE: Create engaging and valuable content around digital creativity, content creation, marketing and creator opportunities.\n\nTARGET AUDIENCE: content creators, digital marketers, freelancers, entrepreneurs, young professionals.\n\nBRAND PERSONALITY: professional, creative, informative and approachable.\n\nTONE PER PLATFORM:\n- LinkedIn: professional and insightful. 120-220 words, short paragraphs, 3-5 relevant hashtags at the end.\n- X: short, interesting and conversational. MUST be under 280 characters in total, including hashtags and spaces. Max 2 hashtags.\n- Instagram: engaging, creative and relatable. 80-150 words caption, 5-8 hashtags at the end.\n\nAVOID (never do these): fake promises, misleading claims, excessive emojis (max 2 per post, none is fine), unnecessary jargon, overly promotional language.\n\nCALL TO ACTION: every post must end with a clear CTA in the brand style, for example \"Learn more.\", \"Share your thoughts.\", \"Start creating.\", \"Join the conversation.\"\n\nAlso write an image_prompt: a short visual description for ONE image that fits all three posts. Clean, modern, creative style. No text or words inside the image."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "4112af95-69c0-40cd-8d23-a9e42db6782c",
+      "name": "Write Brand Drafts",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        848,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-4-hydrogen",
+        "options": {}
+      },
+      "id": "1e3677a5-a6b6-4596-b795-7ce1538f5540",
+      "name": "Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        864,
+        288
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "vERLEasbZL0ZS7Fv",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"linkedin\": {\n      \"type\": \"string\",\n      \"description\": \"LinkedIn post, professional and insightful, ends with a CTA\"\n    },\n    \"x\": {\n      \"type\": \"string\",\n      \"description\": \"X post, under 280 characters total, ends with a CTA\"\n    },\n    \"instagram\": {\n      \"type\": \"string\",\n      \"description\": \"Instagram caption, engaging and relatable, ends with a CTA\"\n    },\n    \"image_prompt\": {\n      \"type\": \"string\",\n      \"description\": \"Visual description for one image matching all posts, no text in image\"\n    }\n  },\n  \"required\": [\n    \"linkedin\",\n    \"x\",\n    \"instagram\",\n    \"image_prompt\"\n  ]\n}"
+      },
+      "id": "48a02436-04e8-4985-9a5b-e5947bb6db61",
+      "name": "Drafts Format",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        992,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "models/gemini-3.1-flash-image",
+          "cachedResultName": "Nano Banana 2 (Nano Banana 2)"
+        },
+        "prompt": "={{ $json.output.image_prompt }}. Brand: Creators Pakistan, a community for digital creators. Clean, modern, creative style. Square 1:1 image. No text in the image.",
+        "options": {
+          "binaryPropertyOutput": "data"
+        }
+      },
+      "id": "12585d39-24ae-435e-b20b-5d28ae925bc4",
+      "name": "Generate Post Image",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        704,
+        -32
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "Gateway credits",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "name": "=creators-pakistan-{{ $now.toFormat('yyyyMMdd-HHmmss') }}.png",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root",
+          "cachedResultName": "/ (Root folder)"
+        },
+        "options": {}
+      },
+      "id": "c97af9ee-bd3f-4343-8390-30fdd78eafb7",
+      "name": "Save Image to Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        928,
+        -32
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "TYmWxljWb2xTJuky",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "ezzasaeed397@gmail.com",
+        "subject": "=Approval needed: Creators Pakistan posts - {{ $('Submit Idea').item.json['Idea or link'].trim().slice(0, 60) }}",
+        "message": "=Hello,\n\nYour social media content for Creators Pakistan is ready for review.\n\nIDEA: {{ $('Submit Idea').item.json['Idea or link'] }}\n\nLINKEDIN:\n{{ $('Write Brand Drafts').item.json.output.linkedin }}\n\nX:\n{{ $('Write Brand Drafts').item.json.output.x }}\n\nINSTAGRAM:\n{{ $('Write Brand Drafts').item.json.output.instagram }}\n\nIMAGE: {{ $('Save Image to Drive').item.json.webViewLink }}\n\nChoose Approve or Decline to submit your decision.\n\nThank you,\nCreators Pakistan AI Social Media Agent",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {}
+      },
+      "id": "a57e0338-2f03-433a-a9ef-56bd485098e9",
+      "name": "Send message and wait for response",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1248,
+        128
+      ],
+      "webhookId": "28a68abd-8cdd-428e-8006-73b87d796a7e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "8tvOwO5lQx4x3wPq",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "id": "e77d7f88-59ce-425e-afc1-e1233f40dffa"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "03807ba4-6206-4557-b3da-e9fd82b12d9e",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1552,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "1Mq33szuhBn1aHGL0wT3i6dpe-MWs9hrIKFSov7N0iDY",
+          "cachedResultName": "sheet 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Mq33szuhBn1aHGL0wT3i6dpe-MWs9hrIKFSov7N0iDY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gid=0",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Mq33szuhBn1aHGL0wT3i6dpe-MWs9hrIKFSov7N0iDY/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Approved At": "={{ $now.toFormat('yyyy-MM-dd HH:mm') }}",
+            "Idea": "={{ $('Submit Idea').item.json['Idea or link'] }}",
+            "LinkedIn": "={{ $('Write Brand Drafts').item.json.output.linkedin }}",
+            "X": "={{ $('Write Brand Drafts').item.json.output.x }}",
+            "Instagram": "={{ $('Write Brand Drafts').item.json.output.instagram }}",
+            "Image Link": "={{ $('Save Image to Drive').item.json.webViewLink }}",
+            "Status": "Approved - ready to schedule"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Approved At",
+              "displayName": "Approved At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Idea",
+              "displayName": "Idea",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "LinkedIn",
+              "displayName": "LinkedIn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "X",
+              "displayName": "X",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Instagram",
+              "displayName": "Instagram",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Image Link",
+              "displayName": "Image Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "f3d13230-968b-44bb-b18c-500385985491",
+      "name": "Save to Schedule Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1776,
+        128
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7fcmQ4BJY2MoEOol",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "ezzasaeed397@gmail.com",
+        "subject": "=What should change? Creators Pakistan posts - {{ $('Submit Idea').item.json['Idea or link'].trim().slice(0, 60) }}",
+        "message": "You declined the drafts. Tell us what to change and new drafts will be written and sent to you again for approval.",
+        "responseType": "customForm",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Feedback",
+              "fieldType": "textarea",
+              "placeholder": "e.g. Make it shorter, add a question, focus more on freelancers",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "messageButtonLabel": "Give feedback",
+          "responseFormTitle": "What should change?"
+        }
+      },
+      "id": "0da59973-1d95-468e-99d3-42fd26136ff3",
+      "name": "Ask What to Change",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1920,
+        416
+      ],
+      "webhookId": "dc04cbe7-032e-45b9-b7c5-ed0c21e23edf",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "8tvOwO5lQx4x3wPq",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fb1",
+              "name": "source",
+              "value": "={{ $('Submit Idea').item.json['Idea or link'].trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "fb2",
+              "name": "content",
+              "value": "=Original idea or link: {{ $('Submit Idea').item.json['Idea or link'].trim() }}\n\nThese earlier drafts were DECLINED:\nLinkedIn: {{ $('Write Brand Drafts').last().json.output.linkedin }}\nX: {{ $('Write Brand Drafts').last().json.output.x }}\nInstagram: {{ $('Write Brand Drafts').last().json.output.instagram }}\n\nReviewer feedback: {{ $json.data.Feedback }}\n\nRewrite all three posts and the image_prompt, following the feedback closely.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5e931e69-df34-461f-b781-9894b7f9414c",
+      "name": "Add Feedback",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2144,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "src2",
+              "name": "source",
+              "value": "={{ $json['Idea or link'].trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "cnt2",
+              "name": "content",
+              "value": "={{ $json['Idea or link'].trim() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "73e43dfb-fa3d-41de-b048-3606d512c24e",
+      "name": "Use Idea Text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        720,
+        320
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Submit Idea": {
+      "main": [
+        [
+          {
+            "node": "Is It a Link?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is It a Link?": {
+      "main": [
+        [
+          {
+            "node": "Fetch Link Content",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Use Idea Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Link Content": {
+      "main": [
+        [
+          {
+            "node": "Use Page Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use Page Text": {
+      "main": [
+        [
+          {
+            "node": "Write Brand Drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Brand Drafts": {
+      "main": [
+        [
+          {
+            "node": "Generate Post Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write Brand Drafts",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Drafts Format": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Write Brand Drafts",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Post Image": {
+      "main": [
+        [
+          {
+            "node": "Save Image to Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Image to Drive": {
+      "main": [
+        [
+          {
+            "node": "Send message and wait for response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send message and wait for response": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Save to Schedule Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask What to Change",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask What to Change": {
+      "main": [
+        [
+          {
+            "node": "Add Feedback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Feedback": {
+      "main": [
+        [
+          {
+            "node": "Write Brand Drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use Idea Text": {
+      "main": [
+        [
+          {
+            "node": "Write Brand Drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "17a2cb04-81c8-4413-8e27-c23abc53fb3f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "03e40d4adacd35092f7bc9e0f9b2e81c2344bcbf52879811f6dc7cf25a00b59f"
+  },
+  "nodeGroups": [
+    {
+      "id": "e5128a9c-e733-4707-8c1b-69a91d906967",
+      "name": "Write drafts and image",
+      "nodeIds": [
+        "4112af95-69c0-40cd-8d23-a9e42db6782c",
+        "1e3677a5-a6b6-4596-b795-7ce1538f5540",
+        "48a02436-04e8-4985-9a5b-e5947bb6db61",
+        "12585d39-24ae-435e-b20b-5d28ae925bc4",
+        "c97af9ee-bd3f-4343-8390-30fdd78eafb7"
+      ],
+      "description": "Writes LinkedIn, X and Instagram posts in the Creators Pakistan voice, then makes one matching image and stores it in Drive"
+    },
+    {
+      "id": "814c80d1-ae2d-4f5b-ba8a-053ecc680dec",
+      "name": "Approve and schedule",
+      "nodeIds": [
+        "a57e0338-2f03-433a-a9ef-56bd485098e9",
+        "03807ba4-6206-4557-b3da-e9fd82b12d9e",
+        "f3d13230-968b-44bb-b18c-500385985491",
+        "0da59973-1d95-468e-99d3-42fd26136ff3",
+        "5e931e69-df34-461f-b781-9894b7f9414c"
+      ],
+      "description": "Emails drafts for a yes/no; approved posts go to the schedule sheet, declined ones collect your feedback and get rewritten"
+    }
+  ],
+  "id": "ZmzcSslldOknlaOS",
+  "tags": []
+}
