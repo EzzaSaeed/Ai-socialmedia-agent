@@ -199,8 +199,8 @@
       "credentials": {
         "googlePalmApi": {
           "id": null,
-          "name": "Gateway credits",
-          "__aiGatewayManaged": true
+          "name": "Google Gemini(PaLM) Api account"
+          
         }
       }
     },
@@ -238,7 +238,7 @@
     {
       "parameters": {
         "operation": "sendAndWait",
-        "sendTo": "ezzasaeed397@gmail.com",
+        "sendTo": "abc@gmail.com",
         "subject": "=Approval needed: Creators Pakistan posts - {{ $('Submit Idea').item.json['Idea or link'].trim().slice(0, 60) }}",
         "message": "=Hello,\n\nYour social media content for Creators Pakistan is ready for review.\n\nIDEA: {{ $('Submit Idea').item.json['Idea or link'] }}\n\nLINKEDIN:\n{{ $('Write Brand Drafts').item.json.output.linkedin }}\n\nX:\n{{ $('Write Brand Drafts').item.json.output.x }}\n\nINSTAGRAM:\n{{ $('Write Brand Drafts').item.json.output.instagram }}\n\nIMAGE: {{ $('Save Image to Drive').item.json.webViewLink }}\n\nChoose Approve or Decline to submit your decision.\n\nThank you,\nCreators Pakistan AI Social Media Agent",
         "approvalOptions": {
@@ -415,7 +415,7 @@
     {
       "parameters": {
         "operation": "sendAndWait",
-        "sendTo": "ezzasaeed397@gmail.com",
+        "sendTo": "abc@gmail.com",
         "subject": "=What should change? Creators Pakistan posts - {{ $('Submit Idea').item.json['Idea or link'].trim().slice(0, 60) }}",
         "message": "You declined the drafts. Tell us what to change and new drafts will be written and sent to you again for approval.",
         "responseType": "customForm",
